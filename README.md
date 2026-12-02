@@ -32,40 +32,43 @@ Todo corre en `127.0.0.1`: **nada sale de tu máquina** salvo las descargas desd
 - ▶️ **Reproductor integrado**: biblioteca con miniaturas, pista anterior/siguiente, saltos dentro de la canción e integración con los controles multimedia del sistema.
 - 🌗 **Modo claro y oscuro** según tu sistema.
 
-## 🚀 Empezar
+## 🚀 Cómo usarlo
 
-### 1. Requisitos
+### Windows: un doble clic
 
-| Qué | Para qué | Cómo |
-|---|---|---|
-| **Python 3.10+** | Todo | [python.org](https://www.python.org/downloads/) (marca *Add to PATH*) |
-| **yt-dlp** | Descargar | `pip install -r requirements.txt` |
-| **mutagen** | Leer tags y portadas en la biblioteca | incluido en `requirements.txt` |
-| **FFmpeg** | Convertir, etiquetar y embeber portadas | Windows: `winget install --exact --id Gyan.FFmpeg` · macOS: `brew install ffmpeg` · Linux: `sudo apt install ffmpeg` |
+1. **[Descarga el ZIP](https://github.com/Luis-Petro/youtubedowloader/archive/refs/heads/main.zip)** y descomprímelo donde quieras.
+2. Haz doble clic en **`Descargador.bat`**.
+3. Pega la URL de tu playlist y pulsa **Descargar**.
 
-> 💡 En Windows no hace falta que FFmpeg esté en el `PATH`: el servidor lo busca también entre los paquetes de WinGet.
+Eso es todo. La primera vez el `.bat` instala lo que falte y tarda un par de minutos; las siguientes
+arranca en segundos:
 
-### 2. Instalar
+| Si falta… | El `.bat`… |
+|---|---|
+| **Python 3.10+** | lo instala con `winget`, solo para tu usuario |
+| **yt-dlp y mutagen** | los instala en un entorno propio (`.venv`) dentro de la carpeta, sin tocar tu Python |
+| **FFmpeg** | lo instala con `winget` |
+
+Además, en cada arranque actualiza `yt-dlp`, que es lo que deja de funcionar cuando YouTube cambia.
+
+Para cerrarlo: cierra la ventana negra o pulsa **Detener servidor** en la página.
+
+> ℹ️ Necesita `winget`, que viene con Windows 10 y 11. Si no lo tienes, instala
+> [App Installer](https://apps.microsoft.com/detail/9NBLGGH4NNS1) desde Microsoft Store.
+
+### macOS y Linux
+
+Instala FFmpeg (`brew install ffmpeg` o `sudo apt install ffmpeg`) y Python 3.10+, y luego:
 
 ```bash
 git clone https://github.com/Luis-Petro/youtubedowloader.git
 cd youtubedowloader
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 3. Abrir
-
-**Windows**: doble clic en **`Descargador.bat`**. El navegador se abre solo.
-
-**Cualquier sistema**:
-
-```bash
 python server.py                       # abre http://127.0.0.1:8765
-python server.py --port 9000           # otro puerto
-python server.py --no-browser          # sin abrir el navegador
 ```
 
-Para detenerlo: cierra la ventana de la consola, `Ctrl+C`, o el botón **Detener servidor** de la página.
+`server.py` acepta `--port 9000` para usar otro puerto y `--no-browser` para no abrir el navegador.
 
 ## ⌨️ Desde la terminal
 
@@ -165,8 +168,8 @@ elegida ni servir archivos que no sean de audio.
 <details>
 <summary><b>Las canciones salen sin portada ni tags</b></summary>
 
-Falta FFmpeg. La tarjeta de estado de la página te lo dice en rojo. Instálalo (ver
-[Requisitos](#1-requisitos)) y recarga.
+Falta FFmpeg, y la tarjeta de estado de la página lo marca en rojo. En Windows, cierra y vuelve a
+abrir `Descargador.bat`, que lo instala; en macOS y Linux, instálalo con `brew` o `apt` y recarga.
 </details>
 
 <details>
@@ -187,10 +190,11 @@ las ya bajadas se salten.
 <details>
 <summary><b>Empezó a fallar de un día para otro</b></summary>
 
-YouTube cambia a menudo y `yt-dlp` se actualiza para seguirle el paso:
+YouTube cambia a menudo y `yt-dlp` se actualiza para seguirle el paso. En Windows basta con cerrar y
+volver a abrir `Descargador.bat`, que lo actualiza solo. En macOS y Linux:
 
 ```bash
-pip install -U yt-dlp
+source .venv/bin/activate && pip install -U yt-dlp
 ```
 </details>
 
