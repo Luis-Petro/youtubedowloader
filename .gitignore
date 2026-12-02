@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Descargas y metadata generadas
+descargas/
+_meta/
+*.m4a
+*.mp3
+*.opus
+*.flac
+*.wav
+*.webp
+*.jpg
+*.part
+*.ytdl
+
+# Cookies exportadas: nunca al repo
+cookies*.txt
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,546 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargador de YouTube Music</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --sunken: #f0f2f5;
+    --border: #e2e5ea;
+    --text: #14171c;
+    --muted: #6b7482;
+    --faint: #9aa3af;
+    --accent: #d8431a;
+    --accent2: #f0873f;
+    --accent-soft: #fdeee7;
+    --ok: #127f3c;
+    --danger: #c2321b;
+    --log-bg: #12151a;
+    --log-text: #ccd2da;
+    --shadow: 0 1px 2px rgba(18, 22, 28, .06), 0 8px 24px -12px rgba(18, 22, 28, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101317;
+      --card: #191d23;
+      --sunken: #12161b;
+      --border: #2a3037;
+      --text: #e9ebee;
+      --muted: #98a1ad;
+      --faint: #6d7683;
+      --accent: #f0703f;
+      --accent2: #f5a34e;
+      --accent-soft: #2c1d16;
+      --ok: #4dbd74;
+      --danger: #ef7059;
+      --log-bg: #0b0e11;
+      --log-text: #c6ccd4;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px -14px rgba(0, 0, 0, .7);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; padding: 30px 22px 132px;
+    background: var(--bg); color: var(--text);
+    font: 15px/1.55 -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  /* ---------- cabecera ---------- */
+  header { display: flex; align-items: center; gap: 13px; margin-bottom: 6px; }
+  .mark {
+    width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto;
+    background: linear-gradient(145deg, var(--accent2), var(--accent));
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 4px 14px -4px rgba(216, 67, 26, .55);
+  }
+  h1 { font-size: 21px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 24px 51px; }
+  .sub code { font-size: 12.5px; background: var(--sunken); padding: 1px 6px; border-radius: 5px; }
+
+  /* ---------- tarjetas ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .card.slim { padding: 14px 18px; }
+  h2 {
+    font-size: 11.5px; font-weight: 700; margin: 0 0 16px;
+    text-transform: uppercase; letter-spacing: .09em; color: var(--faint);
+  }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .spread { justify-content: space-between; }
+
+  /* ---------- formulario ---------- */
+  .grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 11.5px; font-weight: 650; color: var(--muted); margin-bottom: 6px; letter-spacing: .02em; }
+  input[type=text], select {
+    width: 100%; padding: 10px 12px; font-size: 14px; font-family: inherit;
+    color: var(--text); background: var(--sunken);
+    border: 1px solid var(--border); border-radius: 9px; transition: border-color .15s;
+  }
+  input[type=text]::placeholder { color: var(--faint); }
+  input[type=text]:focus, select:focus { outline: none; border-color: var(--accent); background: var(--card); }
+  .with-btn { display: flex; gap: 8px; }
+  .with-btn input { flex: 1; min-width: 0; }
+  .checks { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 16px; }
+  .checks label {
+    display: flex; gap: 8px; align-items: center; margin: 0;
+    font-size: 13px; font-weight: 400; color: var(--text); cursor: pointer;
+  }
+  .checks input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  /* ---------- botones ---------- */
+  button {
+    font: inherit; font-size: 14px; font-weight: 600; padding: 10px 18px;
+    border-radius: 9px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: border-color .15s, background .15s, transform .05s;
+  }
+  button:hover:not(:disabled) { border-color: var(--faint); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(160deg, var(--accent2), var(--accent));
+    border-color: transparent; color: #fff;
+    box-shadow: 0 3px 12px -4px rgba(216, 67, 26, .6);
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.07); }
+  button.danger { color: #fff; background: var(--danger); border-color: transparent; }
+  button.ghost { background: transparent; padding: 7px 13px; font-size: 13px; color: var(--muted); }
+  button.icon { padding: 10px 12px; }
+  button:disabled { opacity: .42; cursor: not-allowed; }
+  svg { flex: 0 0 auto; }
+
+  /* ---------- estado ---------- */
+  .status { display: flex; gap: 9px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  .dot.bad { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent); }
+  .status code { font-size: 11.5px; color: var(--faint); word-break: break-all; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+
+  /* ---------- offline ---------- */
+  #offline { display: none; border-color: var(--danger); }
+  #offline h3 { margin: 0 0 8px; font-size: 15px; }
+  #offline p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+  #offline code { background: var(--sunken); padding: 2px 7px; border-radius: 5px; font-size: 12.5px; }
+
+  /* ---------- progreso y log ---------- */
+  .bar { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; margin-top: 18px; display: none; }
+  .bar > i {
+    display: block; height: 100%; width: 0; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .3s;
+  }
+  pre {
+    margin: 15px 0 0; padding: 14px 16px; max-height: 300px; overflow: auto;
+    background: var(--log-bg); color: var(--log-text); border-radius: 10px;
+    font: 12px/1.6 "Cascadia Mono", ui-monospace, Consolas, monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  pre:empty { display: none; }
+  pre .e { color: #ff9070; } pre .w { color: #edc26a; } pre .g { color: #85d8a4; } pre .c { color: #7fa6d8; }
+
+  /* ---------- biblioteca ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 650; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--sunken); }
+  tbody tr.on { background: var(--accent-soft); }
+  tbody tr.on .ti { color: var(--accent); font-weight: 600; }
+  td.n { color: var(--faint); width: 30px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  td.art { width: 46px; padding-right: 0; }
+  .thumb {
+    width: 38px; height: 38px; border-radius: 7px; object-fit: cover; display: block;
+    background: var(--sunken); border: 1px solid var(--border);
+  }
+  td.d { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
+  .ti { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+  .ar { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+  .empty { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
+  .scroller { max-height: 480px; overflow: auto; margin: 0 -6px; padding: 0 6px; }
+
+  /* ---------- reproductor ---------- */
+  .player {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+    padding: 12px 22px; transform: translateY(110%); transition: transform .28s ease;
+  }
+  .player.up { transform: none; }
+  .player .inner { max-width: 1060px; margin: 0 auto; display: flex; gap: 16px; align-items: center; }
+  .player .cover {
+    width: 52px; height: 52px; border-radius: 9px; object-fit: cover; flex: 0 0 auto;
+    background: var(--sunken); border: 1px solid var(--border);
+  }
+  .meta { flex: 0 1 270px; min-width: 0; }
+  .meta b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta a { color: var(--muted); text-decoration: none; }
+  .meta a:hover { color: var(--accent); text-decoration: underline; }
+  audio { flex: 1; height: 36px; min-width: 120px; }
+  @media (max-width: 720px) {
+    .player .inner { flex-wrap: wrap; }
+    audio { flex: 1 0 100%; order: 3; }
+    .ti, .ar { max-width: 46vw; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="mark">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
+      </svg>
+    </div>
+    <h1>Descargador de YouTube Music</h1>
+  </header>
+  <p class="sub">Front local sobre <code>ytmusic_playlist_download.py</code>. Nada sale de tu máquina.</p>
+
+  <div class="card slim" id="statuscard">
+    <div class="row spread">
+      <div class="status" id="status"><span class="dot"></span> Comprobando entorno…</div>
+      <button class="ghost" id="kill" title="Detener el servidor local">Detener servidor</button>
+    </div>
+  </div>
+
+  <div class="card" id="offline">
+    <h3>El servidor local no está corriendo</h3>
+    <p>Haz doble clic en <code>Descargador.bat</code> dentro de esta carpeta y vuelve a intentar. El navegador no puede arrancarlo por sí solo.</p>
+    <button class="primary" onclick="location.reload()">Reintentar</button>
+  </div>
+
+  <div class="card" id="dlcard">
+    <h2>Descargar</h2>
+    <div class="grid">
+      <div class="full">
+        <label for="url">URL de la playlist</label>
+        <input type="text" id="url" placeholder="https://music.youtube.com/playlist?list=…" spellcheck="false">
+      </div>
+      <div class="full">
+        <label for="out">Carpeta destino</label>
+        <div class="with-btn">
+          <input type="text" id="out" spellcheck="false">
+          <button id="pick" title="Elegir carpeta">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+            </svg>
+            Examinar
+          </button>
+          <button class="icon" id="reveal" title="Abrir en el explorador">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M21 3l-9 9"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div>
+        <label for="fmt">Formato</label>
+        <select id="fmt">
+          <option value="m4a">m4a (AAC, sin recodificar)</option>
+          <option value="mp3">mp3</option>
+          <option value="opus">opus</option>
+          <option value="flac">flac</option>
+        </select>
+      </div>
+      <div>
+        <label for="cookies">Cookies del navegador</label>
+        <select id="cookies">
+          <option value="">Ninguna (playlist pública)</option>
+          <option value="chrome">Chrome</option>
+          <option value="edge">Edge</option>
+          <option value="firefox">Firefox</option>
+          <option value="brave">Brave</option>
+          <option value="opera">Opera</option>
+        </select>
+      </div>
+      <div>
+        <label for="items">Pistas (opcional)</label>
+        <input type="text" id="items" placeholder="1-20 o 3,7,12" spellcheck="false">
+      </div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="reset"> Volver a bajar todo (ignorar registro)</label>
+      <label><input type="checkbox" id="metaonly"> Solo metadata, sin audio</label>
+    </div>
+    <div class="row" style="margin-top:20px">
+      <button class="primary" id="go">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v13m0 0-4.5-4.5M12 16l4.5-4.5M4 20h16"/>
+        </svg>
+        Descargar
+      </button>
+      <button class="danger" id="stop" disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        Detener descarga
+      </button>
+      <span class="status" id="jobinfo"></span>
+    </div>
+    <div class="bar" id="bar"><i></i></div>
+    <pre id="log"></pre>
+  </div>
+
+  <div class="card">
+    <div class="row spread" style="margin-bottom:16px">
+      <h2 style="margin:0">Biblioteca</h2>
+      <div class="row">
+        <span class="pill" id="libinfo" hidden></span>
+        <button id="load">Recargar</button>
+      </div>
+    </div>
+    <div class="scroller">
+      <table id="tbl" hidden>
+        <thead><tr><th></th><th></th><th>Título / Artista</th><th>Álbum</th><th class="d">Dur.</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="libempty">Sin cargar todavía.</p>
+  </div>
+</div>
+
+<div class="player" id="player">
+  <div class="inner">
+    <img class="cover" id="ncover" alt="">
+    <div class="meta">
+      <b id="ntitle"></b>
+      <span id="nartist"></span>
+      <span id="nalbum"></span>
+    </div>
+    <audio id="audio" controls></audio>
+    <button class="ghost icon" id="nprev" title="Anterior">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zm12 0v14l-9-7z"/></svg>
+    </button>
+    <button class="ghost icon" id="nnext" title="Siguiente">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM6 5l9 7-9 7z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NOTE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23888"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>');
+
+let job = null, cursor = 0, timer = null, tracks = [], playing = -1, dir = '';
+
+// ---------- entorno ----------
+fetch('/api/status').then(r => r.json()).then(s => {
+  $('out').value = s.default_out;
+  dir = s.default_out;
+  const ok = !!s.ffmpeg;
+  $('status').innerHTML =
+    `<span class="dot ${ok ? 'ok' : 'bad'}"></span>` +
+    (ok ? `ffmpeg listo · <code>${s.ffmpeg}</code>`
+        : `<b>ffmpeg no encontrado</b> — sin él no hay tags, portada ni arreglo del contenedor. Instálalo con <code>winget install --exact --id Gyan.FFmpeg</code> y recarga.`) +
+    ` · Python ${s.python}`;
+  loadLibrary();
+}).catch(() => {
+  $('status').innerHTML = '<span class="dot bad"></span> Sin conexión con el servidor local.';
+  $('offline').style.display = 'block';
+  $('dlcard').style.display = 'none';
+});
+
+$('kill').onclick = async () => {
+  if (!confirm('¿Detener el servidor local? La página deja de funcionar hasta que lo vuelvas a abrir.')) return;
+  await fetch('/api/shutdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  $('status').innerHTML = '<span class="dot bad"></span> Servidor detenido.';
+  $('offline').style.display = 'block';
+  $('dlcard').style.display = 'none';
+};
+
+// ---------- carpeta ----------
+$('pick').onclick = async () => {
+  $('pick').disabled = true;
+  try {
+    const r = await fetch('/api/browse', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dir: $('out').value.trim() }),
+    });
+    const d = await r.json();
+    if (d.dir) { $('out').value = d.dir; loadLibrary(); }
+  } catch (e) { /* dialogo cancelado o sin tkinter */ }
+  $('pick').disabled = false;
+};
+
+$('reveal').onclick = () => fetch('/api/reveal?dir=' + encodeURIComponent($('out').value.trim()));
+
+// ---------- descarga ----------
+$('go').onclick = async () => {
+  const url = $('url').value.trim();
+  if (!url) return $('url').focus();
+
+  const body = {
+    url, output: $('out').value.trim(), format: $('fmt').value,
+    cookies: $('cookies').value, items: $('items').value.trim(),
+    reset: $('reset').checked, metadata_only: $('metaonly').checked,
+  };
+
+  $('log').textContent = ''; cursor = 0;
+  running(true);
+  $('bar').style.display = 'block';
+  $('bar').firstElementChild.style.width = '0';
+
+  const r = await fetch('/api/download', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const d = await r.json();
+  if (!r.ok) { running(false); return append('ERROR: ' + d.error); }
+
+  job = d.job;
+  $('jobinfo').textContent = 'Descargando en ' + d.output;
+  timer = setInterval(poll, 700);
+};
+
+$('stop').onclick = async () => {
+  $('stop').disabled = true;
+  $('jobinfo').textContent = 'Deteniendo…';
+  await fetch('/api/cancel', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job }),
+  }).catch(() => {});
+};
+
+async function poll() {
+  const d = await (await fetch(`/api/job?id=${job}&from=${cursor}`)).json();
+  if (d.lines) { d.lines.forEach(append); cursor = d.next; }
+  if (d.done) {
+    clearInterval(timer);
+    running(false);
+    $('jobinfo').textContent = d.rc === 0 ? 'Terminado.' : `Terminó con código ${d.rc}.`;
+    $('bar').firstElementChild.style.width = '100%';
+    loadLibrary();
+  }
+}
+
+function append(line) {
+  const cls = /^ERROR|no se pudo/.test(line) ? 'e'
+            : /^WARNING/.test(line) ? 'w'
+            : /^\$ /.test(line) ? 'c'
+            : /\[Metadata\]|\[EmbedThumbnail\]|terminad|detenida/.test(line) ? 'g' : '';
+  const el = document.createElement('span');
+  el.className = cls;
+  el.textContent = line + '\n';
+  const log = $('log');
+  const glued = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  log.appendChild(el);
+  if (glued) log.scrollTop = log.scrollHeight;
+
+  const m = line.match(/Downloading item (\d+) of (\d+)/);
+  if (m) {
+    $('bar').firstElementChild.style.width = (m[1] / m[2] * 100) + '%';
+    $('jobinfo').textContent = `Pista ${m[1]} de ${m[2]}`;
+  }
+}
+
+function running(on) {
+  $('go').disabled = on;
+  $('stop').disabled = !on;
+}
+
+// ---------- biblioteca ----------
+$('load').onclick = loadLibrary;
+
+async function loadLibrary() {
+  dir = $('out').value.trim();
+  let d = { tracks: [] };
+  try { d = await (await fetch('/api/library?dir=' + encodeURIComponent(dir))).json(); } catch (e) {}
+  tracks = d.tracks || [];
+
+  const tb = $('tbl').querySelector('tbody');
+  tb.textContent = '';
+
+  if (!tracks.length) {
+    $('tbl').hidden = true;
+    $('libempty').hidden = false;
+    $('libempty').textContent = d.error || 'No hay audios en esa carpeta todavía.';
+    $('libinfo').hidden = true;
+    return;
+  }
+
+  tracks.forEach((t, i) => {
+    const tr = document.createElement('tr');
+    tr.onclick = () => play(i);
+
+    const n = document.createElement('td');
+    n.className = 'n'; n.textContent = i + 1;
+
+    const art = document.createElement('td');
+    art.className = 'art';
+    const img = document.createElement('img');
+    img.className = 'thumb'; img.loading = 'lazy'; img.alt = '';
+    img.src = coverUrl(t.file, 96);
+    img.onerror = () => { img.src = NOTE; };
+    art.appendChild(img);
+
+    const main = document.createElement('td');
+    const ti = document.createElement('span'); ti.className = 'ti'; ti.textContent = t.track;
+    const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = t.artist || '—';
+    main.append(ti, ar);
+
+    const al = document.createElement('td');
+    al.className = 'd'; al.style.textAlign = 'left'; al.textContent = t.album || '';
+
+    const du = document.createElement('td');
+    du.className = 'd'; du.textContent = t.duration || '';
+
+    tr.append(n, art, main, al, du);
+    tb.appendChild(tr);
+  });
+
+  $('tbl').hidden = false;
+  $('libempty').hidden = true;
+  const mb = tracks.reduce((s, t) => s + t.mb, 0);
+  $('libinfo').hidden = false;
+  $('libinfo').textContent = `${tracks.length} pistas · ${mb.toFixed(0)} MB`;
+}
+
+const coverUrl = (f, size) =>
+  `/api/cover?dir=${encodeURIComponent(dir)}&f=${encodeURIComponent(f)}` + (size ? `&size=${size}` : '');
+
+// ---------- reproductor ----------
+function play(i) {
+  if (i < 0 || i >= tracks.length) return;
+  const t = tracks[i];
+  playing = i;
+
+  $('audio').src = `/api/audio?dir=${encodeURIComponent(dir)}&f=${encodeURIComponent(t.file)}`;
+  $('audio').play().catch(() => {});
+
+  $('ncover').src = coverUrl(t.file, 240);
+  $('ncover').onerror = () => { $('ncover').src = NOTE; };
+  $('ntitle').textContent = t.track;
+  $('nartist').textContent = t.artist || '';
+  const extra = [t.album, t.year].filter(Boolean).join(' · ');
+  $('nalbum').innerHTML = '';
+  if (t.url) {
+    const a = document.createElement('a');
+    a.href = t.url; a.target = '_blank'; a.rel = 'noreferrer';
+    a.textContent = extra || 'Ver en YouTube';
+    $('nalbum').appendChild(a);
+  } else {
+    $('nalbum').textContent = extra;
+  }
+
+  $('player').classList.add('up');
+  document.title = `${t.track} · YT Music`;
+  document.querySelectorAll('#tbl tbody tr').forEach((tr, k) => tr.classList.toggle('on', k === i));
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.track, artist: t.artist, album: t.album,
+      artwork: [{ src: coverUrl(t.file), sizes: '512x512', type: 'image/jpeg' }],
+    });
+  }
+}
+
+$('nnext').onclick = () => play(playing + 1);
+$('nprev').onclick = () => play(playing - 1);
+$('audio').addEventListener('ended', () => play(playing + 1));
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+</script>
